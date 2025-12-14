@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pillow
+python-docx
+reportlab
+beautifulsoup4
+slowapi
+python-multipart
+jinja2
+PyPDF2

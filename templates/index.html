@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free PDF Converter – Image, Word & Text to PDF</title>
+<meta name="description" content="Free online PDF converter. Convert images, Word files and text to PDF instantly. No signup required.">
+
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+
+<style>
+body { font-family: Arial, sans-serif; background:#f4f6f8; margin:0; padding:0; }
+.header { text-align:center; padding:30px 20px; background:#1e88e5; color:white; }
+.container { display:flex; flex-wrap:wrap; justify-content:center; margin:20px; gap:20px; }
+.card { background:white; padding:20px; width:320px; border-radius:12px; box-shadow:0 5px 15px rgba(0,0,0,0.1); }
+.drop-area { border:2px dashed #ccc; border-radius:10px; padding:20px; text-align:center; cursor:pointer; margin-bottom:8px; }
+.drop-area.dragover { border-color:#1e88e5; background:#e3f2fd; }
+.file-info { font-size:13px; color:#333; margin-bottom:8px; min-height:18px; }
+.btn { width:100%; padding:10px; background:#1e88e5; color:white; border:none; border-radius:6px; cursor:pointer; font-size:16px; }
+.btn:hover { background:#1565c0; }
+.progress { width:100%; background:#ddd; border-radius:5px; overflow:hidden; display:none; margin-top:10px; }
+.progress-bar { height:10px; width:0%; background:#1e88e5; }
+.footer { text-align:center; padding:20px; background:#eee; margin-top:40px; }
+</style>
+</head>
+
+<body>
+
+<header class="header">
+  <h1>Free PDF Converter</h1>
+  <p>Image → PDF | Word → PDF | Text → PDF</p>
+</header>
+
+<main class="container">
+
+<!-- IMAGE -->
+<div class="card">
+<h2>Image → PDF </h2>
+<form id="image-form">
+  <div id="image-drop" class="drop-area">
+    Drag & drop images or click
+    <input type="file" id="image-input" name="files" multiple accept=".png,.jpg,.jpeg,.bmp" hidden>
+  </div>
+  <div class="file-info" id="image-info">No files selected</div>
+  <div class="progress">
+    <div class="progress-bar"></div>
+  </div>
+  <button class="btn">Convert</button>
+</form>
+</div>
+
+<!-- WORD -->
+<div class="card">
+<h2>Word → PDF</h2>
+<form id="docx-form">
+  <div id="docx-drop" class="drop-area">
+    Drag & drop .docx or click
+    <input type="file" id="docx-input" name="file" accept=".docx" hidden>
+  </div>
+  <div class="file-info" id="docx-info">No file selected</div>
+  <div class="progress">
+    <div class="progress-bar"></div>
+  </div>
+  <button class="btn">Convert</button>
+</form>
+</div>
+
+<!-- TEXT -->
+<div class="card">
+<h2>Text → PDF</h2>
+<form id="text-form">
+  <input type="hidden" name="content" id="content">
+  <div id="editor" style="height:200px;background:white;"></div>
+  <div class="progress">
+    <div class="progress-bar"></div>
+  </div>
+  <button class="btn">Convert</button>
+</form>
+</div>
+
+</main>
+
+<footer class="footer">
+<p>© 2025 Free PDF Converter • Ads coming soon</p>
+</footer>
+
+<script>
+/* ---------- QUILL ---------- */
+var quill = new Quill('#editor', { theme: 'snow' });
+document.getElementById("text-form").onsubmit = e => {
+  e.preventDefault();
+  document.getElementById("content").value = quill.root.innerHTML;
+  sendForm("text-form","/convert/text");
+};
+
+/* ---------- DRAG & DROP ---------- */
+function initDrop(areaId, inputId, infoId) {
+  const area = document.getElementById(areaId);
+  const input = document.getElementById(inputId);
+  const info = document.getElementById(infoId);
+
+  area.onclick = () => input.click();
+  input.onclick = e => e.stopPropagation();
+
+  input.onchange = () => {
+    if (input.files.length > 1) info.textContent = `${input.files.length} file(s) selected`;
+    else if (input.files.length === 1) info.textContent = input.files[0].name;
+    else info.textContent = "No files selected";
+  };
+
+  area.ondragover = e => { e.preventDefault(); area.classList.add("dragover"); };
+  area.ondragleave = () => area.classList.remove("dragover");
+  area.ondrop = e => {
+    e.preventDefault();
+    area.classList.remove("dragover");
+    input.files = e.dataTransfer.files;
+    input.onchange();
+  };
+}
+
+initDrop("image-drop","image-input","image-info");
+initDrop("docx-drop","docx-input","docx-info");
+
+/* ---------- PROGRESS + AUTO DOWNLOAD ---------- */
+function sendForm(formId, url){
+  const form = document.getElementById(formId);
+  const progress = form.querySelector(".progress");
+  const bar = form.querySelector(".progress-bar");
+
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", url);
+  xhr.responseType = "blob";
+
+  xhr.upload.onprogress = e => {
+    progress.style.display = "block";
+    bar.style.width = (e.loaded / e.total * 100) + "%";
+  };
+
+  xhr.onload = () => {
+    if(xhr.status === 200){
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(xhr.response);
+
+      let filename = "result.pdf";
+      const disposition = xhr.getResponseHeader('Content-Disposition');
+      if(disposition && disposition.includes('filename=')){
+        filename = disposition.split('filename=')[1].replace(/"/g,'');
+      }
+
+      a.download = filename;
+      a.click();
+    } else {
+      alert("Conversion failed!");
+    }
+    progress.style.display = "none";
+    bar.style.width = "0%";
+  };
+
+  xhr.onerror = () => {
+    alert("Upload failed!");
+    progress.style.display = "none";
+    bar.style.width = "0%";
+  };
+
+  xhr.send(new FormData(form));
+}
+
+document.getElementById("image-form").onsubmit = e => {
+  e.preventDefault();
+  sendForm("image-form","/convert/image");
+};
+document.getElementById("docx-form").onsubmit = e => {
+  e.preventDefault();
+  sendForm("docx-form","/convert/docx");
+};
+</script>
+
+</body>
+</html>
