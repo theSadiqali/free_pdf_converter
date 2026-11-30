@@ -88,13 +88,21 @@ async def image_to_pdf(request: Request, files: List[UploadFile] = File(...)):
     images = []
     temp_files = []
 
+    # Fit each image proportionally inside A4 with 0.5" margins
+    page_w, page_h = A4
+    margin = 0.5 * inch
+    avail_w, avail_h = page_w - 2 * margin, page_h - 2 * margin
+
     # Save temp images for PDF
     for file in files:
         img = Image.open(file.file).convert("RGB")
         temp_path = f"{UPLOAD_DIR}/{uuid.uuid4()}.jpg"
         img.save(temp_path)
         temp_files.append(temp_path)
-        images.append(RLImage(temp_path, width=400, height=500))
+
+        w, h = img.size
+        scale = min(avail_w / w, avail_h / h)
+        images.append(RLImage(temp_path, width=w * scale, height=h * scale))
 
     story = []
     for img in images:
